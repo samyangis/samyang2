@@ -1,0 +1,372 @@
+import React, { useState, useEffect } from 'react';
+import { Search, Film, Globe2, Clapperboard, Star, LayoutGrid, List } from 'lucide-react';
+
+// --- MOCK API DATA (Simulating TMDB + Streaming Availability) ---
+// Note: In a real app, this would be fetched from your API
+const mockMovies = [
+  {
+    id: 1,
+    original_title: "기생충", // Parasite
+    english_title: "Parasite",
+    poster_path: "https://image.tmdb.org/t/p/original/7IiTTj4Z7wB3UArJa655v_path.jpg", // Replace with a real path if available
+    release_date: "2019-05-30",
+    origin_country: ["KR"],
+    vote_average: 8.5,
+    overview: "Greed and class discrimination threaten the newly formed symbiotic relationship between the wealthy Park family and the destitute Kim clan.",
+    genres: ["Drama", "Thriller", "Comedy"],
+    streaming_4k: [
+      { provider: "Hulu", link: "https://www.hulu.com/movie/parasite-da7f920f-07ec-4a7a-b962-d9f2d019f632" },
+      { provider: "Max", link: "https://www.max.com/movies/parasite/0f845019-14a0-47e2-aa2c-29c3f309d5c8" },
+      { provider: "Directv Stream", link: "https://www.directv.com/movies/Parasite-L586-path" }
+    ]
+  },
+  {
+    id: 2,
+    original_title: "Dune",
+    english_title: "Dune",
+    poster_path: "https://image.tmdb.org/t/p/original/d5NXS7Xv0L98m2V863vM_path.jpg",
+    release_date: "2021-09-15",
+    origin_country: ["US"],
+    vote_average: 8.0,
+    overview: "Paul Atreides, a brilliant and gifted young man born into a great destiny beyond his understanding, must travel to the most dangerous planet in the universe to ensure the future of his family and his people.",
+    genres: ["Action", "Adventure", "Sci-Fi"],
+    streaming_4k: [
+      { provider: "Max", link: "https://www.max.com/movies/dune/063be825-70e2-4545-be02-e25f77838562" },
+      { provider: "Hulu", link: "https://www.hulu.com/movie/dune-9f796120-e4b2-4d57-b353-8339b1652f1e" },
+      { provider: "Apple TV+", link: "https://tv.apple.com/us/movie/dune/umc.cmc.2m26t7e7_path" },
+      { provider: "Fandango At Home", link: "https://www.vudu.com/content/movies/details/Dune/1908051" }
+    ]
+  },
+    {
+    id: 3,
+    original_title: "千と千尋の神隠し", // Spirited Away
+    english_title: "Spirited Away",
+    poster_path: "https://image.tmdb.org/t/p/original/39wmItIWsg5p_path.jpg",
+    release_date: "2001-07-20",
+    origin_country: ["JP"],
+    vote_average: 8.6,
+    overview: "A young girl wandering into a world of gods, witches, and spirits, where humans are transformed into beasts.",
+    genres: ["Animation", "Family", "Fantasy"],
+    streaming_4k: [
+      { provider: "Max", link: "https://www.max.com/movies/spirited-away/4b85c13f-cb64-42f2-bd5a-93be9f3be8f4" },
+      { provider: "Apple TV+", link: "https://tv.apple.com/us/movie/spirited-away/umc.cmc.2b8u2j5m_path" },
+    ]
+  },
+  {
+    id: 4,
+    original_title: "Everything Everywhere All At Once",
+    english_title: "Everything Everywhere All At Once",
+    poster_path: "https://image.tmdb.org/t/p/original/r09Fp0_path.jpg",
+    release_date: "2022-03-24",
+    origin_country: ["US"],
+    vote_average: 8.3,
+    overview: "An aging Chinese immigrant is swept up in an insane adventure, where she alone can save the world by exploring other universes connecting with the lives she could have led.",
+    genres: ["Action", "Adventure", "Sci-Fi"],
+    streaming_4k: [
+      { provider: "Showtime", link: "https://www.showtime.com/#/movie/3504144" },
+      { provider: "Paramount+", link: "https://www.paramountplus.com/movies/everything-everywhere-all-at-once/X5j0s_path" },
+      { provider: "Tubi", link: "https://tubitv.com/movies/100000000/everything-everywhere-all-at-once" }
+    ]
+  },
+  {
+    id: 5,
+    original_title: "Le Fabuleux Destin d'Amélie Poulain", // Amélie
+    english_title: "Amélie",
+    poster_path: "https://image.tmdb.org/t/p/original/r4e2j_path.jpg",
+    release_date: "2001-04-25",
+    origin_country: ["FR"],
+    vote_average: 8.0,
+    overview: "Amélie is an innocent and naive girl in Paris with her own sense of justice. She decides to help those around her and, along the way, discovers love.",
+    genres: ["Comedy", "Romance"],
+    streaming_4k: [
+      { provider: "Showtime", link: "https://www.showtime.com/#/movie/123456" },
+      { provider: "Paramount+", link: "https://www.paramountplus.com/movies/amelie/abc_path" }
+    ]
+  },
+  {
+    id: 6,
+    original_title: "Inside Out 2",
+    english_title: "Inside Out 2",
+    poster_path: "https://image.tmdb.org/t/p/original/pA54V_path.jpg",
+    release_date: "2024-06-12",
+    origin_country: ["US"],
+    vote_average: 7.9,
+    overview: "Teenager Riley's mind headquarters is undergoing a sudden demolition to make room for something entirely unexpected: new Emotions! Joy, Sadness, Anger, Fear and Disgust, who’ve long been running a successful operation by all accounts, aren’t sure how to feel when Anxiety shows up. And it looks like she’s not alone.",
+    genres: ["Animation", "Family", "Drama", "Comedy"],
+    streaming_4k: [] // Not yet streaming in 4K
+  }
+];
+
+// --- MAIN COMPONENT ---
+const WorldCinemaDashboard = () => {
+  const [movies, setMovies] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeFilter, setActiveFilter] = useState('All');
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'list'
+
+  // Fetch data on component mount (using mock data here)
+  useEffect(() => {
+    // In a real app, this would be an async fetch from your backend/API
+    // fetch('/api/world-cinema').then(res => res.json()).then(data => setMovies(data));
+    setMovies(mockMovies);
+  }, []);
+
+  // Filtering Logic
+  const filteredMovies = movies.filter(movie => {
+    const titleMatch = movie.english_title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                       movie.original_title.toLowerCase().includes(searchTerm.toLowerCase());
+    const filterMatch = activeFilter === 'All' ||
+                         (activeFilter === '4K Ultra HD' && movie.streaming_4k.length > 0) ||
+                         (activeFilter === 'International' && !movie.origin_country.includes('US'));
+    return titleMatch && filterMatch;
+  });
+
+  const filterOptions = ['All', '4K Ultra HD', 'International'];
+
+  return (
+    <div className="min-h-screen bg-obsidian text-bone font-serif">
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-obsidian/80 backdrop-blur-md border-b border-platinum/10">
+        <nav className="container mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Globe2 className="w-9 h-9 text-platinum" strokeWidth={1} />
+            <h1 className="text-3xl font-normal tracking-tight text-white">World<span className="font-light text-platinum">Cinema</span>.</h1>
+          </div>
+          <div className="flex items-center gap-6">
+            <div className="relative">
+              <input
+                type="search"
+                placeholder="Search titles..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="bg-black/50 border border-platinum/10 rounded-full py-2 px-12 focus:ring-1 focus:ring-champagne focus:border-champagne outline-none w-72 font-sans text-sm"
+              />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-platinum/50" />
+            </div>
+            <a href="#" className="text-sm font-sans text-platinum/70 hover:text-white transition-colors">Curations</a>
+            <a href="#" className="text-sm font-sans text-platinum/70 hover:text-white transition-colors">Journal</a>
+            <div className="w-10 h-10 rounded-full bg-platinum/10 flex items-center justify-center border border-platinum/20">
+              <span className="font-sans text-sm font-medium text-platinum">ML</span>
+            </div>
+          </div>
+        </nav>
+      </header>
+
+      {/* Main Content */}
+      <main className="container mx-auto px-6 py-12">
+        
+        {/* Filters & Controls */}
+        <section className="mb-12 flex items-center justify-between gap-6 border-b border-platinum/10 pb-8">
+            <div className="flex items-center gap-2">
+                <LayoutGrid className="w-5 h-5 text-platinum/60" />
+                <h2 className="text-xl font-light text-platinum">Discover Editions</h2>
+            </div>
+            
+            <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1.5 border border-platinum/10 rounded-full p-1 bg-black/30 font-sans text-xs">
+                    {filterOptions.map(option => (
+                        <button 
+                            key={option}
+                            onClick={() => setActiveFilter(option)}
+                            className={`px-5 py-1.5 rounded-full transition-colors ${activeFilter === option ? 'bg-platinum/10 text-white' : 'text-platinum/60 hover:text-platinum'}`}
+                        >
+                            {option}
+                        </button>
+                    ))}
+                </div>
+                
+                <div className="flex items-center gap-1 border border-platinum/10 rounded-full p-1 bg-black/30">
+                    <button onClick={() => setViewMode('grid')} className={`p-2 rounded-full ${viewMode === 'grid' ? 'bg-platinum/10 text-white' : 'text-platinum/60 hover:text-platinum'}`}>
+                        <LayoutGrid className="w-4 h-4" />
+                    </button>
+                    <button onClick={() => setViewMode('list')} className={`p-2 rounded-full ${viewMode === 'list' ? 'bg-platinum/10 text-white' : 'text-platinum/60 hover:text-platinum'}`}>
+                        <List className="w-4 h-4" />
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        {/* Movie Grid */}
+        <section>
+          {filteredMovies.length === 0 ? (
+            <div className="text-center py-24 text-platinum/50 flex flex-col items-center gap-6">
+              <Clapperboard className="w-16 h-16 opacity-30" strokeWidth={0.5} />
+              <p className="font-light">No films found matching your search or filters.</p>
+            </div>
+          ) : viewMode === 'grid' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-8 gap-y-12">
+              {filteredMovies.map(movie => (
+                <MovieCardGrid key={movie.id} movie={movie} />
+              ))}
+            </div>
+          ) : (
+             <div className="space-y-6">
+               {filteredMovies.map(movie => (
+                <MovieCardList key={movie.id} movie={movie} />
+              ))}
+             </div>
+          )}
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="mt-24 border-t border-platinum/10 bg-black py-16 text-platinum/50 font-sans text-sm">
+        <div className="container mx-auto px-6 grid grid-cols-5 gap-12">
+            <div className="col-span-2 space-y-4">
+                <div className="flex items-center gap-3">
+                    <Globe2 className="w-8 h-8 text-platinum/60" strokeWidth={1} />
+                    <h1 className="text-2xl font-normal tracking-tight text-white">World<span className="font-light text-platinum">Cinema</span>.</h1>
+                </div>
+                <p className="font-light leading-relaxed max-w-md">A curated platform dedicated to discovering and celebrating exceptional cinema from every corner of the globe, focusing on artistic integrity and unparalleled visual quality.</p>
+            </div>
+            <div className="space-y-3">
+                <h4 className="font-medium text-platinum">Explore</h4>
+                <a href="#" className="block hover:text-white">All Films</a>
+                <a href="#" className="block hover:text-white">New Releases</a>
+                <a href="#" className="block hover:text-white">4K UHD Collection</a>
+                <a href="#" className="block hover:text-white">Director Spotlights</a>
+            </div>
+            <div className="space-y-3">
+                <h4 className="font-medium text-platinum">Company</h4>
+                <a href="#" className="block hover:text-white">About Us</a>
+                <a href="#" className="block hover:text-white">Journal</a>
+                <a href="#" className="block hover:text-white">Careers</a>
+                <a href="#" className="block hover:text-white">Contact</a>
+            </div>
+             <div className="space-y-3">
+                <h4 className="font-medium text-platinum">Legal</h4>
+                <a href="#" className="block hover:text-white">Terms of Service</a>
+                <a href="#" className="block hover:text-white">Privacy Policy</a>
+                <a href="#" className="block hover:text-white">Cookie Settings</a>
+            </div>
+        </div>
+         <div className="container mx-auto px-6 mt-12 pt-8 border-t border-platinum/10 text-center text-xs">
+            &copy; {new Date().getFullYear()} World Cinema Collective. All rights reserved. Cinematic excellence, globally sourced.
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+// --- SUB-COMPONENTS ---
+
+// Grid View Movie Card
+const MovieCardGrid = ({ movie }) => {
+    return (
+        <div className="group space-y-4">
+            <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-platinum/10 shadow-2xl transition-transform duration-300 group-hover:-translate-y-2">
+                {/* Fallback for missing images */}
+                {movie.poster_path ? (
+                     <img 
+                        src={movie.poster_path} 
+                        alt={`${movie.english_title} Poster`} 
+                        className="w-full h-full object-cover transition-scale duration-500 group-hover:scale-105"
+                        loading="lazy"
+                    />
+                ) : (
+                    <div className="w-full h-full bg-platinum/5 flex flex-col items-center justify-center p-6 text-center text-platinum/40">
+                         <Film className="w-12 h-12 mb-3 opacity-30" strokeWidth={0.5}/>
+                         <p className="font-sans text-xs">{movie.english_title}</p>
+                         <p className="font-sans text-[10px] opacity-70 mt-1">Image Unavailable</p>
+                    </div>
+                )}
+               
+                {movie.streaming_4k.length > 0 && (
+                    <div className="absolute top-3 right-3 bg-champagne text-obsidian font-sans text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
+                        4K UHD
+                    </div>
+                )}
+                
+                {/* Hover Overlay */}
+                <div className="absolute inset-0 bg-black/80 p-6 flex flex-col justify-end opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <div className="space-y-3">
+                        <div className="flex items-center gap-2 text-champagne">
+                            <Star className="w-4 h-4 fill-champagne" />
+                            <span className="font-sans text-sm font-medium">{movie.vote_average.toFixed(1)}</span>
+                        </div>
+                        <p className="font-sans text-xs text-platinum/80 line-clamp-3 leading-relaxed">{movie.overview}</p>
+                         <button className="w-full bg-platinum/10 text-white font-sans text-xs py-2.5 rounded-lg border border-platinum/20 hover:bg-platinum/20 transition-colors">
+                            View Details
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div className="px-1 space-y-1">
+                <h3 className="text-lg font-normal leading-tight text-white group-hover:text-champagne transition-colors">{movie.english_title}</h3>
+                {movie.original_title !== movie.english_title && (
+                    <p className="text-sm font-light text-platinum opacity-80">{movie.original_title}</p>
+                )}
+                <p className="font-sans text-xs text-platinum/60 pt-1">{movie.origin_country.join(', ')} &bull; {new Date(movie.release_date).getFullYear()}</p>
+            </div>
+        </div>
+    )
+}
+
+// List View Movie Card
+const MovieCardList = ({ movie }) => {
+    return (
+        <div className="flex gap-6 p-6 bg-black/40 rounded-2xl border border-platinum/10 group hover:border-platinum/20 transition-colors">
+             <div className="w-24 aspect-[2/3] flex-shrink-0 overflow-hidden rounded-lg border border-platinum/10">
+                {movie.poster_path ? (
+                     <img 
+                        src={movie.poster_path} 
+                        alt={`${movie.english_title} Poster`} 
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                    />
+                ) : (
+                    <div className="w-full h-full bg-platinum/5 flex items-center justify-center p-3 text-center text-platinum/40">
+                         <Film className="w-8 h-8 opacity-30" strokeWidth={0.5}/>
+                    </div>
+                )}
+            </div>
+            
+            <div className="flex-grow flex items-start justify-between gap-6">
+                <div className="space-y-2.5 max-w-2xl">
+                    <div className="flex items-center gap-4">
+                        <h3 className="text-2xl font-normal leading-tight text-white group-hover:text-champagne transition-colors">{movie.english_title}</h3>
+                        {movie.streaming_4k.length > 0 && (
+                            <div className="bg-champagne/10 text-champagne border border-champagne/20 font-sans text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                                4K Ultra HD
+                            </div>
+                        )}
+                    </div>
+                    {movie.original_title !== movie.english_title && (
+                        <p className="text-lg font-light text-platinum opacity-80">{movie.original_title}</p>
+                    )}
+                     <p className="font-sans text-xs text-platinum/60">{movie.origin_country.join(', ')} &bull; {new Date(movie.release_date).getFullYear()} &bull; {movie.genres.join(', ')}</p>
+                    <p className="font-sans text-sm text-platinum/80 leading-relaxed pt-2 line-clamp-2">{movie.overview}</p>
+                </div>
+                
+                 <div className="flex-shrink-0 text-right space-y-4 w-48">
+                    <div className="flex items-center gap-2 text-champagne justify-end">
+                        <Star className="w-5 h-5 fill-champagne" />
+                        <span className="font-sans text-lg font-medium">{movie.vote_average.toFixed(1)}</span>
+                    </div>
+                    
+                    {movie.streaming_4k.length > 0 ? (
+                        <div className="space-y-2">
+                             <p className="font-sans text-[11px] text-platinum/60 uppercase tracking-wide">Available in 4K on</p>
+                             {movie.streaming_4k.map(stream => (
+                                 <a 
+                                    key={stream.provider}
+                                    href={stream.link}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block font-sans text-xs text-white bg-platinum/10 px-4 py-2 rounded-lg border border-platinum/15 hover:bg-platinum/20 transition-colors text-center"
+                                 >
+                                    {stream.provider}
+                                 </a>
+                             ))}
+                        </div>
+                    ) : (
+                        <p className="font-sans text-xs text-platinum/50 pt-6">Not currently streaming in 4K.</p>
+                    )}
+                </div>
+            </div>
+        </div>
+    )
+}
+
+export default WorldCinemaDashboard;
